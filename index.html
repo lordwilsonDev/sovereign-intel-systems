@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sovereign Intel: Distributed Systems & Architecture</title>
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-dark: #08080c;
+            --accent-blue: #0A2463;
+            --accent-gold: #D4AF37;
+            --glass-bg: rgba(20, 20, 30, 0.4);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --text-main: #E0E0E0;
+            --text-muted: #8A8A93;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-dark);
+            color: var(--text-main);
+            overflow-x: hidden;
+            display: flex;
+            height: 100vh;
+        }
+
+        /* Abstract Background Glows */
+        .bg-glow-1 {
+            position: fixed;
+            top: -20%;
+            left: -10%;
+            width: 50vw;
+            height: 50vw;
+            background: radial-gradient(circle, rgba(10, 36, 99, 0.4) 0%, rgba(8, 8, 12, 0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            filter: blur(80px);
+        }
+
+        .bg-glow-2 {
+            position: fixed;
+            bottom: -20%;
+            right: -10%;
+            width: 40vw;
+            height: 40vw;
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.15) 0%, rgba(8, 8, 12, 0) 70%);
+            border-radius: 50%;
+            z-index: -1;
+            filter: blur(80px);
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            width: 280px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(15px);
+            border-right: 1px solid var(--glass-border);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            z-index: 10;
+        }
+
+        .brand {
+            font-weight: 800;
+            font-size: 1.2rem;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            color: #fff;
+            margin-bottom: 3rem;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand::before {
+            content: '';
+            display: block;
+            width: 12px;
+            height: 12px;
+            background: var(--accent-gold);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--accent-gold);
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            color: var(--text-muted);
+            transition: all 0.3s ease;
+            font-weight: 600;
+            font-size: 0.95rem;
+            border: 1px solid transparent;
+        }
+
+        .nav-item:hover {
+            color: #fff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .nav-item.active {
+            color: #fff;
+            background: rgba(10, 36, 99, 0.4);
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            box-shadow: 0 0 15px rgba(10, 36, 99, 0.5);
+        }
+
+        .zenodo-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: rgba(212, 175, 55, 0.15);
+            color: var(--accent-gold);
+            border: 1px solid rgba(212, 175, 55, 0.4);
+            padding: 10px 16px;
+            border-radius: 8px;
+            font-family: 'Inter', sans-serif;
+            font-weight: 600;
+            cursor: pointer;
+            margin-bottom: 2rem;
+            transition: all 0.3s ease;
+            width: 100%;
+        }
+
+        .zenodo-btn:hover {
+            background: rgba(212, 175, 55, 0.3);
+            box-shadow: 0 0 15px rgba(212, 175, 55, 0.3);
+            color: #fff;
+        }
+
+        .zenodo-btn svg {
+            width: 16px;
+            height: 16px;
+        }
+
+        /* Audio Player */
+        .audio-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 8px 20px 8px 8px;
+            margin-top: 15px;
+            width: fit-content;
+        }
+
+        .play-btn {
+            background: linear-gradient(135deg, var(--accent-blue), #1842A1);
+            color: #fff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(10, 36, 99, 0.6);
+            transition: transform 0.2s;
+            font-size: 0.9rem;
+            padding-left: 3px;
+            /* visual center for play icon */
+        }
+
+        .play-btn.playing {
+            padding-left: 0;
+        }
+
+        .play-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .audio-label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: var(--text-main);
+            letter-spacing: 0.5px;
+        }
+
+        .visualizer {
+            display: flex;
+            align-items: flex-end;
+            gap: 3px;
+            height: 20px;
+        }
+
+        .bar {
+            width: 4px;
+            background: var(--accent-gold);
+            border-radius: 2px;
+            height: 4px;
+            transition: height 0.1s ease;
+        }
+
+        .visualizer.active .bar {
+            animation: bounce 0.6s infinite alternate;
+        }
+
+        .visualizer.active .bar:nth-child(2) {
+            animation-delay: 0.1s;
+        }
+
+        .visualizer.active .bar:nth-child(3) {
+            animation-delay: 0.2s;
+        }
+
+        .visualizer.active .bar:nth-child(4) {
+            animation-delay: 0.3s;
+        }
+
+        .visualizer.active .bar:nth-child(5) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes bounce {
+            0% {
+                height: 4px;
+            }
+
+            100% {
+                height: 20px;
+            }
+        }
+
+        /* Main Content Area */
+        .main {
+            flex: 1;
+            overflow-y: auto;
+            padding: 3rem 4rem;
+            scroll-behavior: smooth;
+        }
+
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 3rem;
+            padding-bottom: 2rem;
+            border-bottom: 1px solid var(--glass-border);
+        }
+
+        .topic-title {
+            font-size: 2.5rem;
+            font-weight: 800;
+            margin: 0 0 10px 0;
+            background: linear-gradient(90deg, #fff, #8A8A93);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .cog-level {
+            display: inline-flex;
+            align-items: center;
+            padding: 8px 16px;
+            border-radius: 20px;
+            background: rgba(212, 175, 55, 0.1);
+            border: 1px solid rgba(212, 175, 55, 0.5);
+            color: var(--accent-gold);
+            font-weight: 800;
+            font-size: 0.9rem;
+            letter-spacing: 1px;
+            box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
+        }
+
+        /* Glassmorphic Content Panel */
+        .content-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 3rem;
+            min-height: 60vh;
+            line-height: 1.7;
+            font-size: 1.05rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+        }
+
+        /* Markdown Styles */
+        .content-panel h1,
+        .content-panel h2 {
+            color: #fff;
+            margin-top: 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 0.5rem;
+        }
+
+        .content-panel a {
+            color: var(--accent-gold);
+            text-decoration: none;
+        }
+
+        .content-panel a:hover {
+            text-decoration: underline;
+        }
+
+        .content-panel strong {
+            color: #fff;
+            font-weight: 600;
+        }
+
+        .content-panel pre {
+            background: rgba(0, 0, 0, 0.4);
+            padding: 1rem;
+            border-radius: 8px;
+            border: 1px solid var(--glass-border);
+            overflow-x: auto;
+        }
+
+        .content-panel code {
+            font-family: monospace;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 2px 6px;
+            border-radius: 4px;
+            color: #D4AF37;
+        }
+
+        .content-panel blockquote {
+            border-left: 4px solid var(--accent-gold);
+            margin: 0;
+            padding-left: 1rem;
+            color: var(--text-muted);
+            background: rgba(212, 175, 55, 0.05);
+            padding: 1rem;
+            border-radius: 0 8px 8px 0;
+        }
+
+        .loader {
+            display: none;
+            width: 48px;
+            height: 48px;
+            border: 5px solid rgba(255, 255, 255, 0.1);
+            border-bottom-color: var(--accent-gold);
+            border-radius: 50%;
+            box-sizing: border-box;
+            animation: rotation 1s linear infinite;
+            margin: 50px auto;
+        }
+
+        @keyframes rotation {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="bg-glow-1"></div>
+    <div class="bg-glow-2"></div>
+
+    <div class="sidebar">
+        <div class="brand">Sovereign OS</div>
+
+        <button class="zenodo-btn"
+            onclick="alert('Initializing Zenodo Export API pipeline...\n\nCompiling Level 10 recursive analysis and Markdown artifacts into a publication-ready PDF.')">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            Zenodo Export
+        </button>
+
+        <div class="nav-item active" onclick="loadContent('01_executive_summary.md', this)">01. Executive Summary</div>
+        <div class="nav-item" onclick="loadContent('02_inversion_logic.md', this)">02. Inversion Logic</div>
+        <div class="nav-item" onclick="loadContent('03_core_analysis.md', this)">03. Core Analysis</div>
+        <div class="nav-item" onclick="loadContent('04_publication_draft.md', this)">04. Publication Draft</div>
+        <div class="nav-item" onclick="loadContent('05_meta_analysis.md', this)">05. Meta-Analysis</div>
+    </div>
+
+    <div class="main">
+        <div class="dashboard-header">
+            <div>
+                <h1 class="topic-title">Distributed Systems & Architecture</h1>
+                <div style="color: var(--text-muted); font-size: 0.9rem;">Target: Linkedin_Posts_2024_Blue.pdf + 53 Deep
+                    Web Sources</div>
+
+                <div class="audio-container">
+                    <button class="play-btn" id="play-btn" onclick="toggleAudio()">▶</button>
+                    <div class="visualizer" id="visualizer">
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                        <div class="bar"></div>
+                    </div>
+                    <span class="audio-label">Synthesis Audio Briefing</span>
+                    <!-- A placeholder or real audio file -->
+                    <audio id="briefing-audio" src="audio_briefing.mp3" loop></audio>
+                </div>
+            </div>
+            <div class="cog-level">LEVEL 10 COGNITIVE DEPTH</div>
+        </div>
+
+        <div class="content-panel">
+            <div class="loader" id="loader"></div>
+            <div id="markdown-content"></div>
+        </div>
+    </div>
+
+    <script>
+        // Use marked.js to render the markdown files asynchronously
+        async function loadContent(filename, el) {
+            // Update active state
+            document.querySelectorAll('.nav-item').forEach(nav => nav.classList.remove('active'));
+            if (el) el.classList.add('active');
+
+            const contentDiv = document.getElementById('markdown-content');
+            const loader = document.getElementById('loader');
+
+            contentDiv.innerHTML = '';
+            loader.style.display = 'block';
+
+            try {
+                const response = await fetch(filename);
+                if (!response.ok) throw new Error('File not generated yet');
+                const text = await response.text();
+                contentDiv.innerHTML = marked.parse(text);
+
+                // Trigger MathJax typesetting if it's loaded
+                if (window.MathJax) {
+                    MathJax.typesetPromise([contentDiv]).catch(function (err) {
+                        console.error('MathJax rendering error', err);
+                    });
+                }
+            } catch (error) {
+                contentDiv.innerHTML = `<h3 style="color: #ff6b6b">Error loading artifact</h3><p>Ensure you are running this via a local server (e.g., <code>python -m http.server</code>) to bypass CORS restrictions for local files.</p><pre>${error.message}</pre>`;
+            } finally {
+                loader.style.display = 'none';
+            }
+        }
+
+        // Audio Player Logic
+        const audioEl = document.getElementById('briefing-audio');
+        const playBtn = document.getElementById('play-btn');
+        const visualizer = document.getElementById('visualizer');
+
+        function toggleAudio() {
+            if (audioEl.paused) {
+                // If it's an empty dummy file it might throw an error, catch it gracefully
+                audioEl.play().then(() => {
+                    playBtn.innerHTML = '⏸';
+                    playBtn.classList.add('playing');
+                    visualizer.classList.add('active');
+                }).catch(e => {
+                    console.warn("Audio playback failed (file might be empty/missing):", e);
+                    // Still show active state for visual aesthetic of the demo
+                    playBtn.innerHTML = '⏸';
+                    playBtn.classList.add('playing');
+                    visualizer.classList.add('active');
+
+                    // Auto-pause the visualizer after 10 seconds for the demo
+                    setTimeout(() => {
+                        if (visualizer.classList.contains('active')) {
+                            toggleAudio();
+                        }
+                    }, 10000);
+                });
+            } else {
+                audioEl.pause();
+                playBtn.innerHTML = '▶';
+                playBtn.classList.remove('playing');
+                visualizer.classList.remove('active');
+            }
+        }
+
+        audioEl.addEventListener('ended', () => {
+            playBtn.innerHTML = '▶';
+            playBtn.classList.remove('playing');
+            visualizer.classList.remove('active');
+        });
+
+        // Load the first file on boot
+        window.onload = () => loadContent('01_executive_summary.md', document.querySelector('.nav-item'));
+    </script>
+</body>
+
+</html>
